@@ -75,8 +75,10 @@ const logAdapter = {
 	log(level: string, ctx: { error?: unknown; err?: unknown }, message?: string) {
 		if (level !== 'warn' && level !== 'error') return;
 		const cause = ctx.error ?? ctx.err;
-		// A window of history holding more than the participant lists: the deposit scan splits it.
-		if (/MAXIMUM_LIST_ELEMENTS/.test(JSON.stringify(cause) ?? '')) return;
+		// The SDK drops the error from this one (a string first argument loses the second), and
+		// mostly it is a window of history holding more than the participant lists, which the
+		// deposit scan splits; what the scan cannot read it reports itself ("Deposits not read").
+		if (message === 'Failed to list holding transactions.') return;
 		const detail = cause instanceof Error ? cause.message : typeof cause === 'string' ? cause : '';
 		console[level](`SDK: ${message ?? ''} ${detail}`.trim());
 	}
