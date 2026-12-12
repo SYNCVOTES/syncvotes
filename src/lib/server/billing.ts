@@ -367,6 +367,26 @@ const deposited = new Map<Account, number>();
 const summed = new Set<string>();
 let seenOffset: number | undefined;
 let watching = false;
+/**
+ * The first look's walk back through history, kept across passes: on MainNet it outlasts the
+ * ledger token (five minutes), and a pass that failed on its expiry began again from the end,
+ * forever, while nothing new was credited (2026-12-12, after a restart). Windows already read
+ * are not counted twice (see `take`).
+ */
+let walk: { to: number; step: number; floor: string; end: number } | undefined;
+
+const expired = (e: unknown) =>
+	/ACCESS_TOKEN_EXPIRED/.test(e instanceof Error ? e.message : (JSON.stringify(e) ?? ''));
+
+/** A window, read once more if the token expired while it was read: the SDK takes a new one. */
+async function renewing(after: number, before: number): Promise<Seen> {
+	try {
+		return await window(after, before);
+	} catch (e) {
+		if (!expired(e)) throw e;
+		return window(after, before);
+	}
+}
 
 function take(found: deposits.Deposit[]) {
 	for (const d of found) {
@@ -421,34 +441,40 @@ export async function watchDeposits(): Promise<void> {
 		}
 		const end = await (await sdk()).ledger.ledgerEnd();
 		if (seenOffset === undefined) {
-			const oldest = [
-				...[...ledger.daos.values()].map((d) => d.createdAt),
-				...[...ledger.purses.values()].map((p) => p.updatedAt)
-			].sort()[0];
-			const week = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
-			let floor = oldest && oldest < week ? oldest : week;
-			// Nothing before DEPOSITS_SINCE counts, so nothing before it is read.
-			if (depositsSince() && Date.parse(depositsSince()) > Date.parse(floor)) {
-				floor = new Date(Date.parse(depositsSince())).toISOString();
+			if (!walk) {
+				const oldest = [
+					...[...ledger.daos.values()].map((d) => d.createdAt),
+					...[...ledger.purses.values()].map((p) => p.updatedAt)
+				].sort()[0];
+				const week = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+				let floor = oldest && oldest < week ? oldest : week;
+				// Nothing before DEPOSITS_SINCE counts, so nothing before it is read.
+				if (depositsSince() && Date.parse(depositsSince()) > Date.parse(floor)) {
+					floor = new Date(Date.parse(depositsSince())).toISOString();
+				}
+				walk = { to: end, step: 20_000, floor, end };
 			}
-			let to = end;
-			let step = 20_000;
-			while (to > 0) {
-				const from = Math.max(0, to - step);
-				const seen = await window(from, to);
+			while (walk.to > 0) {
+				const from = Math.max(0, walk.to - walk.step);
+				const seen = await renewing(from, walk.to);
 				if (seen.end) {
 					console.log(
 						`Deposits read back to offset ${from}; the participant serves no history before`
 					);
 					break;
 				}
-				if (seen.oldest && Date.parse(seen.oldest) < Date.parse(floor)) break;
-				to = from;
-				step = Math.min(step * 2, 200_000);
+				if (seen.oldest && Date.parse(seen.oldest) < Date.parse(walk.floor)) break;
+				walk.to = from;
+				walk.step = Math.min(walk.step * 2, 200_000);
 			}
-			seenOffset = end;
-		} else if (end > seenOffset) {
-			await window(seenOffset, end);
+			console.log(`Deposit history read; following new transactions from offset ${walk.end}`);
+			seenOffset = walk.end;
+			walk = undefined;
+		}
+		// After the first look, only what is new — and on a look that finished a walk begun by
+		// earlier passes, what arrived while it went on.
+		if (end > seenOffset) {
+			await renewing(seenOffset, end);
 			seenOffset = end;
 		}
 		for (const [a, total] of deposited) {

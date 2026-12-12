@@ -75,6 +75,8 @@ const logAdapter = {
 	log(level: string, ctx: { error?: unknown; err?: unknown }, message?: string) {
 		if (level !== 'warn' && level !== 'error') return;
 		const cause = ctx.error ?? ctx.err;
+		// A window of history holding more than the participant lists: the deposit scan splits it.
+		if (/MAXIMUM_LIST_ELEMENTS/.test(JSON.stringify(cause) ?? '')) return;
 		const detail = cause instanceof Error ? cause.message : typeof cause === 'string' ? cause : '';
 		console[level](`SDK: ${message ?? ''} ${detail}`.trim());
 	}
@@ -147,7 +149,10 @@ function offDeprecated(full: unknown) {
 			token?: {
 				tokenContext?: {
 					tokenStandardService?: {
-						ledgerProvider?: { request: (r: LedgerRequest) => Promise<unknown> };
+						ledgerProvider?: {
+							request: (r: LedgerRequest) => Promise<unknown>;
+							client?: { logger?: { level?: string } };
+						};
 					};
 				};
 			};
@@ -157,6 +162,11 @@ function offDeprecated(full: unknown) {
 		console.warn('SDK: no token-standard ledger provider found; its requests go out as they are');
 		return;
 	}
+	// Its client warns, without saying why, on every request that fails, retried or not: in the
+	// deposit scan that is each archived coin of another party's (CONTRACT_EVENTS_NOT_FOUND,
+	// which the SDK then skips) and each window it must split, thousands a minute while history
+	// is read (2026-12-12). What fails for real still reaches the log adapter above.
+	if (provider.client?.logger) provider.client.logger.level = 'error';
 	const request = provider.request.bind(provider);
 	provider.request = (r: LedgerRequest) => request(current(r));
 }
