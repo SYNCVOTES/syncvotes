@@ -184,6 +184,12 @@ configs:
         handle /auth/* {
           reverse_proxy keycloak:8080
         }
+        # SvelteKit 2 parses remote-function arguments on the event loop, and a crafted one can hold
+        # it there (GHSA-3r8g-jcqq-3p5j, fixed only in Kit 3.1.1): their bodies stay small.
+        @remote path /_app/remote/*
+        request_body @remote {
+          max_size 256KB
+        }
         handle {
           # A deploy replaces the app container: requests wait for the new one (it serves once
           # its ledger copy is built) instead of failing while it starts.
