@@ -1,4 +1,4 @@
-import type { RemoteForm, RemoteFormInput } from '@sveltejs/kit';
+import type { RemoteForm, RemoteFormInput } from '$app/server';
 import * as v from 'valibot';
 import * as actions from './actions';
 import { store, flow, describe, working } from './wallet-store.svelte';
@@ -39,10 +39,31 @@ export function signedForm<
 	});
 }
 
-/** Every field's value as the server received it; `as('number')` names its input `n:<field>`. */
+/**
+ * The name SvelteKit gives field `key` of `f` (`n:` for a number, then the key, then `/` and the
+ * form's id), for a control that takes a plain `name`: a component, or the hidden inputs a rule
+ * editor writes. SvelteKit 3 refuses a field whose name does not carry the form's id.
+ */
+export const fieldNames =
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- any form, any of its keys
+	(f: RemoteForm<any, any>) =>
+		(key: string): string => {
+			const number = key.startsWith('n:');
+			const field = (f.fields as Record<string, { as(type: string): { name: string } }>)[
+				number ? key.slice(2) : key
+			];
+			return field.as(number ? 'number' : 'text').name;
+		};
+
+/**
+ * Every field's value as the server received it, by key: the browser names each input
+ * `n:` (for a number), the key, then `/` and the form's id.
+ */
 const submitted = (element: HTMLFormElement) =>
 	Object.fromEntries(
-		[...new FormData(element)].map(([name, value]) =>
-			name.startsWith('n:') ? [name.slice(2), Number(value)] : [name, value]
-		)
+		[...new FormData(element)].map(([full, value]) => {
+			const cut = full.indexOf('/');
+			const name = cut < 0 ? full : full.slice(0, cut);
+			return name.startsWith('n:') ? [name.slice(2), Number(value)] : [name, value];
+		})
 	);

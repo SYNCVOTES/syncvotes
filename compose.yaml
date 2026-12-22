@@ -184,8 +184,8 @@ configs:
         handle /auth/* {
           reverse_proxy keycloak:8080
         }
-        # SvelteKit 2 parses remote-function arguments on the event loop, and a crafted one can hold
-        # it there (GHSA-3r8g-jcqq-3p5j, fixed only in Kit 3.1.1): their bodies stay small.
+        # Remote-function arguments are parsed on the event loop. Kit 3.1.1 fixed the crafted form
+        # that could hold it there (GHSA-3r8g-jcqq-3p5j); the cap stays, since no call needs more.
         @remote path /_app/remote/*
         request_body @remote {
           max_size 256KB

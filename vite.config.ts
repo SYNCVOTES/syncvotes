@@ -18,6 +18,9 @@ export default defineConfig({
 				experimental: { async: true }
 			},
 			adapter: adapter(),
+			// SvelteKit 3 no longer generates `$lib` (it suggests `#lib` subpath imports); the alias keeps
+			// the project's imports, and shadcn-svelte's components.json, as they are.
+			alias: { $lib: 'src/lib' },
 			// A tab left open across a deploy keeps running the old client. The app asks every minute
 			// whether a new build is out and, once it is, says so with a Reload button.
 			version: { pollInterval: 60_000 },
@@ -39,9 +42,7 @@ export default defineConfig({
 				}
 			},
 			experimental: {
-				remoteFunctions: true,
-				explicitEnvironmentVariables: true,
-				handleRenderingErrors: true
+				remoteFunctions: true
 			}
 		})
 	]

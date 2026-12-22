@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import * as remote from '$lib/api.remote';
 	import { store } from '$lib/wallet-store.svelte';
-	import { signedForm } from '$lib/forms';
+	import { fieldNames, signedForm } from '$lib/forms';
 	import {
 		createProposalForm as schema,
 		parseOptions,
@@ -276,6 +276,7 @@
 
 	// One signature, from the member's own contract; the vote opens as it lands.
 	const f = remote.createProposalForm;
+	const named = fieldNames(f);
 	let title = $state('');
 	let description = $state('');
 	const enhanced = signedForm(
@@ -396,11 +397,11 @@
 		{/snippet}
 		<form {...enhanced} class="space-y-10">
 			<input {...f.fields.dao.as('hidden', id)} />
-			<input type="hidden" name="kind" value={kind} />
-			<input type="hidden" name="title" value={title.trim() || suggested} />
-			<input type="hidden" name="options" value={optionList.join('\n')} />
-			<input type="hidden" name="several" value={several ? 'yes' : 'no'} />
-			<input type="hidden" name="newPublic" value={d.public ? 'no' : 'yes'} />
+			<input {...f.fields.kind.as('hidden', kind)} />
+			<input {...f.fields.title.as('hidden', title.trim() || suggested)} />
+			<input {...f.fields.options.as('hidden', optionList.join('\n'))} />
+			<input {...f.fields.several.as('hidden', several ? 'yes' : 'no')} />
+			<input {...f.fields.newPublic.as('hidden', d.public ? 'no' : 'yes')} />
 
 			<FormSection variant="plain" number="01" title="Type">
 				<div>
@@ -448,7 +449,7 @@
 				</Field>
 				<Field label="Description" id="description" issues={f.fields.description.issues()}>
 					<MarkdownEditor
-						name="description"
+						name={named('description')}
 						id="description"
 						bind:value={description}
 						maxlength={20_000}
@@ -472,7 +473,7 @@
 							{#if rowsSeeded}
 								<MemberEditor
 									mode={d.equal ? 'equal' : 'shares'}
-									name="shares"
+									name={named('shares')}
 									emit="diff"
 									dao={id}
 									busy={store.busy}
@@ -540,7 +541,7 @@
 							issues={f.fields.newDescription.issues()}
 						>
 							<MarkdownEditor
-								name="newDescription"
+								name={named('newDescription')}
 								id="newDescription"
 								bind:value={newDescription}
 								maxlength={10_000}
@@ -550,7 +551,7 @@
 						</Field>
 						<Field label="Picture" id="newImage" issues={f.fields.newImage.issues()}>
 							<ImageField
-								name="newImage"
+								name={named('newImage')}
 								id="newImage"
 								bind:value={newImage}
 								disabled={store.busy}
@@ -564,6 +565,7 @@
 						<RuleSettings
 							bind:settings={newSensitive}
 							prefix="newSensitive"
+							{named}
 							eligible={d.units}
 							equal={d.equal}
 							collapsed
@@ -587,6 +589,7 @@
 						<RuleSettings
 							bind:settings={newRoutine}
 							prefix="newRoutine"
+							{named}
 							whose="Decisions"
 							eligible={d.units}
 							equal={d.equal}
@@ -621,6 +624,7 @@
 					<RuleSettings
 						bind:settings={newRoutine}
 						prefix="newRoutine"
+						{named}
 						eligible={d.units}
 						equal={d.equal}
 						collapsed

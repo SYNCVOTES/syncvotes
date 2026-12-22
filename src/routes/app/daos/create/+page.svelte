@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import * as remote from '$lib/api.remote';
 	import { store } from '$lib/wallet-store.svelte';
-	import { signedForm } from '$lib/forms';
+	import { fieldNames, signedForm } from '$lib/forms';
 	import { createDaoForm as schema, shareTuples, BATCH } from '$lib/schemas';
 	import { Input } from '$lib/components/ui/input';
 	import Page from '$lib/components/page.svelte';
@@ -34,6 +34,7 @@
 	import { fmt, coin } from '$lib/format';
 
 	const f = remote.createDaoForm;
+	const named = fieldNames(f);
 	/**
 	 * Two kinds of DAO, chosen once: by membership, where every member has one vote, or by
 	 * shares, where members hold units of the vote. The founding table is the creator's to
@@ -173,9 +174,9 @@
 		<ConnectPrompt what="create a DAO" />
 	{:else}
 		<form {...enhanced} class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
-			<input type="hidden" name="equal" value={mode === 'equal' ? 'yes' : 'no'} />
-			<input type="hidden" name="actorPays" value={payer === 'members' ? 'yes' : 'no'} />
-			<input type="hidden" name="public" value={visibility === 'public' ? 'yes' : 'no'} />
+			<input {...f.fields.equal.as('hidden', mode === 'equal' ? 'yes' : 'no')} />
+			<input {...f.fields.actorPays.as('hidden', payer === 'members' ? 'yes' : 'no')} />
+			<input {...f.fields.public.as('hidden', visibility === 'public' ? 'yes' : 'no')} />
 
 			<div class="min-w-0 space-y-10">
 				<FormSection variant="plain" number="01" title="Basics">
@@ -190,7 +191,7 @@
 					</Field>
 					<Field label="Description" id="description" issues={f.fields.description.issues()}>
 						<MarkdownEditor
-							name="description"
+							name={named('description')}
 							id="description"
 							bind:value={description}
 							maxlength={10_000}
@@ -199,7 +200,7 @@
 						/>
 					</Field>
 					<Field label="Picture" id="image" issues={f.fields.image.issues()}>
-						<ImageField name="image" id="image" bind:value={image} disabled={store.busy} />
+						<ImageField name={named('image')} id="image" bind:value={image} disabled={store.busy} />
 					</Field>
 				</FormSection>
 
@@ -290,6 +291,7 @@
 					<RuleSettings
 						bind:settings={sensitive}
 						prefix="sensitive"
+						{named}
 						eligible={summary.units}
 						equal={mode === 'equal'}
 						collapsed
@@ -313,6 +315,7 @@
 					<RuleSettings
 						bind:settings={routine}
 						prefix="routine"
+						{named}
 						whose="Decisions"
 						eligible={summary.units}
 						equal={mode === 'equal'}
@@ -343,7 +346,7 @@
 					>
 						<MemberEditor
 							{mode}
-							name="shares"
+							name={named('shares')}
 							busy={store.busy}
 							bind:rows
 							bind:summary

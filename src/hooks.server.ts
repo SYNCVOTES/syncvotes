@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { HandleServerError, ServerInit } from '@sveltejs/kit';
+import type { HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { building } from '$app/env';
 import { packageId } from '@daml.js/model';
 import { api, readHostedParties, sdk } from '$lib/server/participant';
@@ -48,7 +48,10 @@ export const init: ServerInit = async () => {
  * internal addresses and contract ids. What the ledger refuses reaches the user as an expected
  * error (`ledgerError`), with its reason.
  */
-export const handleError: HandleServerError = ({ error }) => {
+export const handleError: HandleServerError = ({ kind, error }) => {
+	// SvelteKit 3 sends every error here; `error(...)`'s own, SvelteKit's (a 404) and invalid
+	// remote arguments keep their status and message.
+	if (kind !== 'unknown') return;
 	const ref = crypto.randomUUID().slice(0, 8);
 	console.error(`Unexpected error ${ref}:`, error);
 	return { message: `Something went wrong (ref ${ref}). Try again.` };

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { NETWORK, NETWORKS } from '$app/env/public';
 	import { page } from '$app/state';
-	import { building } from '$app/environment';
+	import { building } from '$app/env';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
 	/**

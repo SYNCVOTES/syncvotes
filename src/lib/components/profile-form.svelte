@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as remote from '$lib/api.remote';
 	import { store } from '$lib/wallet-store.svelte';
-	import { signedForm } from '$lib/forms';
+	import { fieldNames, signedForm } from '$lib/forms';
 	import { profileForm as schema } from '$lib/schemas';
 	import { Input } from '$lib/components/ui/input';
 	import { Button } from '$lib/components/ui/button';
@@ -35,6 +35,7 @@
 	});
 
 	const f = remote.profileForm;
+	const named = fieldNames(f);
 	const enhanced = signedForm(
 		f,
 		schema,
@@ -70,7 +71,7 @@
 		</Field>
 		<Field label="Picture" id="avatar" issues={f.fields.avatar.issues()}>
 			<ImageField
-				name="avatar"
+				name={named('avatar')}
 				id="avatar"
 				shape="square"
 				bind:value={avatar}
@@ -79,7 +80,7 @@
 		</Field>
 		<Field label="About" id="bio" issues={f.fields.bio.issues()}>
 			<MarkdownEditor
-				name="bio"
+				name={named('bio')}
 				id="bio"
 				bind:value={bio}
 				maxlength={2000}

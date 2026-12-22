@@ -30,6 +30,7 @@
 		collapsed = false,
 		bare = false,
 		whose: given,
+		named,
 		extra,
 		ballot
 	}: {
@@ -39,6 +40,8 @@
 		equal?: boolean;
 		/** What screen readers hear before each control; by default, taken from the prefix. */
 		whose?: string;
+		/** `passing` only: the name the form gives a field (`fieldNames` in `$lib/forms`). */
+		named?: (key: string) => string;
 		/**
 		 * `passing`: what it takes and for how long (and the form's fields, all of them);
 		 * `ballot`: how members vote, secret or not, changeable or not. Both bind the same settings.
@@ -144,8 +147,8 @@
 		{@render extra?.()}
 	</div>
 {:else}
-	{#each settingsFields(prefix, settings) as [name, value] (name)}
-		<input type="hidden" {name} {value} />
+	{#each settingsFields(prefix, settings) as [key, value] (key)}
+		<input type="hidden" name={named!(key)} {value} />
 	{/each}
 
 	{#snippet dials()}

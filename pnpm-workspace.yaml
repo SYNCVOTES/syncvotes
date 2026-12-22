@@ -20,8 +20,8 @@ minimumReleaseAgeExclude:
 # every 3.7 release of the types library fits, so all of them resolve to 3.7.0.
 overrides:
   '@daml/types': 3.7.0
-  # Security floors (2026-12-14 audit): fixed releases of what the SDK and SvelteKit pull in.
-  devalue: ^5.9.3
+  # Security floors (2026-12-14 audit): fixed releases of what the SDK pulls in. (devalue's floor
+  # went with SvelteKit 3, which asks for devalue 6.)
   zod: ^4.6.6
   cross-spawn: ^7.1.1
   # Dependabot (2026-12-22). @tailwindcss/typography pins postcss-selector-parser 6.0.10 exactly;

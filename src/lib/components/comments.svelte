@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as remote from '$lib/api.remote';
 	import { store } from '$lib/wallet-store.svelte';
-	import { signedForm } from '$lib/forms';
+	import { fieldNames, signedForm } from '$lib/forms';
 	import { commentForm as schema } from '$lib/schemas';
 	import { Button } from '$lib/components/ui/button';
 	import MarkdownEditor from './markdown-editor.svelte';
@@ -40,6 +40,7 @@
 
 	let body = $state('');
 	const f = remote.commentForm;
+	const named = fieldNames(f);
 	const enhanced = signedForm(
 		f,
 		schema,
@@ -110,7 +111,7 @@
 			<form {...enhanced} class="space-y-2">
 				<input {...f.fields.proposal.as('hidden', proposal)} />
 				<MarkdownEditor
-					name="body"
+					name={named('body')}
 					bind:value={body}
 					compact
 					maxlength={5000}
