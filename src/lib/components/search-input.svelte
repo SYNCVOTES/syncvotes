@@ -1,5 +1,4 @@
 <script lang="ts">
-	/* eslint-disable no-useless-assignment -- `value` is bound out and written by the debounce */
 	import { Input } from '$lib/components/ui/input';
 	import Search from '@lucide/svelte/icons/search';
 
