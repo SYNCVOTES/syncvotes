@@ -5,6 +5,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import Page from '$lib/components/page.svelte';
 	import EntityHeader from '$lib/components/entity-header.svelte';
+	import LockedStrip from '$lib/components/locked-strip.svelte';
 	import QueryError from '$lib/components/query-error.svelte';
 	import Who from '$lib/components/who.svelte';
 	import List from '$lib/components/list.svelte';
@@ -66,6 +67,7 @@
 				{/if}
 			{/snippet}
 		</EntityHeader>
+		<LockedStrip />
 
 		<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
 			<div class="w-full max-w-sm">

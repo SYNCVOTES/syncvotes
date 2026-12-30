@@ -30,6 +30,7 @@
 	import BalancePanel from '$lib/components/balance-panel.svelte';
 	import CopyField from '$lib/components/copy-field.svelte';
 	import EntityHeader from '$lib/components/entity-header.svelte';
+	import LockedStrip from '$lib/components/locked-strip.svelte';
 	import Tag from '$lib/components/tag.svelte';
 	import FilterTabs from '$lib/components/filter-tabs.svelte';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -162,11 +163,7 @@
 			<div class="mt-4 max-w-[720px] space-y-3">
 				{#if !d.me.membership}
 					<p class="font-mono text-xs text-ink-dim">
-						{#if store.screen.at === 'locked'}
-							You're viewing a public DAO as a visitor. Unlock your wallet to act in it.
-						{:else}
-							You're viewing a public DAO. See its description for how to join.
-						{/if}
+						You're viewing a public DAO. See its description for how to join.
 					</p>
 				{:else if d.dissolving}
 					<p class="font-mono text-xs text-red">
@@ -196,6 +193,7 @@
 			</div>
 		</EntityHeader>
 
+		<LockedStrip problem={false} />
 		<Problem message={store.problem} />
 		{#if d.founding}
 			<Note class="mb-6">Adding founding members…</Note>

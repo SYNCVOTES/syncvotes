@@ -17,6 +17,7 @@
 	import EffectCard from '$lib/components/effect-card.svelte';
 	import EffectLabel from '$lib/components/effect-label.svelte';
 	import EntityHeader from '$lib/components/entity-header.svelte';
+	import LockedStrip from '$lib/components/locked-strip.svelte';
 	import VoteBox from '$lib/components/vote-box.svelte';
 	import Markdown from '$lib/components/markdown.svelte';
 	import Comments from '$lib/components/comments.svelte';
@@ -150,6 +151,8 @@
 				<div class="mt-5"><Note tone="warn">Voting closed. Counting the last ballots.</Note></div>
 			{/if}
 		</EntityHeader>
+		<!-- While a vote is open, the vote box is where a locked key is unlocked. -->
+		{#if p.outcome || ended}<LockedStrip class="mt-6" />{/if}
 
 		<div class="grid gap-8 lg:grid-cols-[1fr_320px]">
 			<section class="min-w-0 space-y-8">
