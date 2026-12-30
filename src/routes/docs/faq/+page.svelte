@@ -109,8 +109,9 @@
 	</li>
 	<li>
 		<strong>From readers of a public DAO:</strong> only on a secret ballot, or on a proposal made before
-		the DAO became public or before 30 December 2026, 21:30 UTC. There they see only the totals. A reader
-		is anyone who opens the DAO, signed in or not.
+		the DAO became public. There they see only the totals. A reader is anyone who opens the DAO, signed
+		in or not. Until 30 December 2026 readers saw only the totals on every proposal; since then open ballots
+		made earlier are shown too.
 	</li>
 	<li>
 		<strong>From the app:</strong> no. The app counts the ballots, so it sees every vote.

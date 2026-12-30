@@ -54,9 +54,12 @@
 </p>
 <ul>
 	<li>secret ballots;</li>
-	<li>proposals made before the DAO became public;</li>
-	<li>proposals made before 30 December 2026, 21:30 UTC, when readers saw only the totals.</li>
+	<li>proposals made before the DAO became public.</li>
 </ul>
+<p>
+	Until 30 December 2026 readers saw only the totals. Since then they see who voted how on every
+	open ballot of a public DAO, earlier ones included.
+</p>
 <Shot
 	light={readerLight}
 	dark={readerDark}
