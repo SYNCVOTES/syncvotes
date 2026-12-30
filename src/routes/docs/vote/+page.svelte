@@ -201,7 +201,8 @@
 	Members see <Ui>Ballots</Ui>: who voted, their share, when, and how, searchable by name or party
 	ID.
 	<Ui>not counted yet</Ui> (or <Ui>may change</Ui>) marks a ballot the ledger has not counted yet.
-	Readers of a public DAO see <Ui kind="message">Only members see ballots.</Ui> instead.
+	Readers of a public DAO see them too, with
+	<a href="/docs/public-and-private-daos#public-daos">a few exceptions</a>.
 </p>
 <p>
 	Under the ballots, members can comment in Markdown. A comment is a signed transaction, paid like

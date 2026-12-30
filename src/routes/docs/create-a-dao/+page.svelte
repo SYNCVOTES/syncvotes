@@ -74,8 +74,7 @@
 	<li><Ui>Private</Ui>: only its members see it exists.</li>
 	<li>
 		<Ui>Public</Ui>: listed on <Ui>Public DAOs</Ui>. Anyone signed in can read its proposals,
-		outcomes, members and comments, and top up its balance. Only members act, and only members see
-		the ballots.
+		outcomes, members and comments, see who voted how, and top up its balance. Only members act.
 	</li>
 </ul>
 <p>

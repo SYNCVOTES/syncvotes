@@ -34,9 +34,9 @@
 
 	let q = $state('');
 	let limit = $state(20);
-	// Who voted how is the members' business: a reader of a public DAO gets the totals only.
+	// Members, and readers of a public DAO where the server lets them: see seesBallots.
 	const ballots = $derived(
-		me && proposal?.current?.me.membership
+		me && proposal?.current?.seesBallots
 			? remote.proposalBallots({ id, offset: 0, limit, q, me })
 			: null
 	);
@@ -167,7 +167,7 @@
 					/>
 				{/if}
 
-				{#if p.me.membership}
+				{#if p.seesBallots}
 					<div>
 						<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
 							<h2 class="eyebrow">Ballots</h2>

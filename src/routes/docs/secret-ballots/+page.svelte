@@ -34,8 +34,8 @@
 	and then your own ballot, if you cast one. Where the totals would be, the page says <Ui
 		kind="message">Secret ballot. The totals are shown once the vote is decided.</Ui
 	>, and the DAO's proposal list says <Ui>secret ballot</Ui> instead of how many voted: totals that moved
-	with each ballot would tell who voted how. Readers of a public DAO see only the totals, and on a secret
-	ballot only once it is decided.
+	with each ballot would tell who voted how. Readers of a public DAO see the same totals, once the vote
+	is decided, and no ballots.
 </p>
 
 <Shot
