@@ -122,7 +122,7 @@
 			text: d?.public
 				? 'Make the DAO private again.'
 				: 'Make the DAO public: listed, readable by anyone signed in.',
-			more: 'Public: anyone signed in can read it. Private: only members see it.',
+			more: 'Public: anyone signed in can read it and see who votes how on new proposals. Private: only members see it.',
 			icon: Eye
 		},
 		{

@@ -107,7 +107,10 @@
 		<strong>From other members:</strong> only on a secret ballot. On an open ballot, every member can
 		see how you voted.
 	</li>
-	<li><strong>From readers of a public DAO:</strong> yes. They see only the totals.</li>
+	<li>
+		<strong>From readers of a public DAO:</strong> only on a secret ballot, or on a proposal made before
+		the DAO became public or before 30 December 2026. There they see only the totals.
+	</li>
 	<li>
 		<strong>From the app:</strong> no. The app counts the ballots, so it sees every vote.
 	</li>

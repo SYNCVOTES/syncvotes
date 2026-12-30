@@ -25,7 +25,7 @@
 			<td>Members</td>
 			<td>Anyone signed in</td>
 		</tr>
-		<tr><td>See the ballots</td><td>Members</td><td>Members</td></tr>
+		<tr><td>See who voted how</td><td>Members</td><td>Anyone signed in</td></tr>
 		<tr><td>Propose, vote and comment</td><td>Members</td><td>Members</td></tr>
 		<tr><td>See the balance and how to top it up</td><td>Members</td><td>Anyone signed in</td></tr>
 	</tbody>
@@ -45,8 +45,14 @@
 <p>
 	Opening a public DAO you are not in shows it with a <Ui>Reader</Ui> tag and the line
 	<Ui kind="message">You're viewing a public DAO. See its description for how to join.</Ui> Its proposal
-	pages show the totals and <Ui kind="message">Only members see ballots.</Ui>
+	pages show the totals and who voted how. Some show
+	<Ui kind="message">Only members see ballots.</Ui> instead:
 </p>
+<ul>
+	<li>secret ballots;</li>
+	<li>proposals made before the DAO became public;</li>
+	<li>proposals made before 30 December 2026, when readers saw only the totals.</li>
+</ul>
 <Shot
 	light={readerLight}
 	dark={readerDark}

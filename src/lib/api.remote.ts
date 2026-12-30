@@ -541,6 +541,24 @@ const proposalReader = (p: ledger.Proposal): ledger.Member | null => {
 	return membership ?? null;
 };
 
+/** Before this, voters in a public DAO were told that readers see the totals only. */
+const BALLOTS_PUBLIC_SINCE = Date.parse('2026-12-30T03:00:00Z');
+/**
+ * Whether the caller sees who voted how (on a secret ballot, only their own vote). A reader does
+ * on open ballots of proposals made since the DAO last went public: nobody's vote is revealed
+ * that was cast when only members could see it.
+ */
+const seesBallots = (p: ledger.Proposal, m: ledger.Member | null): boolean => {
+	if (m || p.proposer === session.required()) return true;
+	if (p.secret || !ledger.daos.get(p.daoId)?.public) return false;
+	const wentPublic = proposalsOf(p.daoId).flatMap((q) =>
+		q.effect.kind === 'visibility' && q.effect.public && q.executedAt
+			? [ledger.time(q.executedAt)]
+			: []
+	);
+	return ledger.time(p.createdAt) >= Math.max(BALLOTS_PUBLIC_SINCE, ...wentPublic);
+};
+
 /** Signing takes a moment; a ballot prepared this close to the deadline could land after it. */
 const SIGNING_MARGIN = 90_000;
 /** Whether this member may cast a ballot now: none cast, or one that may still be replaced. */
@@ -651,6 +669,7 @@ export const proposal = query.live(v.object({ id: contractId, ...asMe }), ({ id,
 			cast: shown.sealed ? 0 : (ledger.ballots.get(id)?.size ?? 0),
 			comments: ledger.comments.get(id)?.size ?? 0,
 			proposedBy: who(p.proposer),
+			seesBallots: seesBallots(p, me),
 			waiting: tally.waiting.get(id) ?? null,
 			/** Why the provider could not carry it out, after repeated attempts. */
 			stuck: tally.stuck.get(id) ?? null,
@@ -674,8 +693,7 @@ export const proposalBallots = query.live(
 		live(ledger.keys.proposal(id), () => {
 			session.required(me);
 			const p = proposalOf(id);
-			// Who voted how is the members' business, public DAO or not.
-			if (!proposalReader(p) && p.proposer !== me) error(403, 'Only members see the ballots');
+			if (!seesBallots(p, proposalReader(p))) error(403, 'Only members see the ballots');
 			// A secret ballot: nobody is shown anyone's vote but their own.
 			const all = [...(ledger.ballots.get(id)?.values() ?? [])]
 				.filter((b) => b.daoId === p.daoId && matches(q)(b.voter) && (!p.secret || b.voter === me))

@@ -56,7 +56,7 @@
 		{
 			value: 'public',
 			title: 'Public',
-			text: 'Anyone signed in can read it. Only members act.',
+			text: 'Anyone signed in can read it and see who voted how. Only members act.',
 			more: 'Listed on Public DAOs. Readers can also top up its balance. Say in the description how to join. Change later with a Visibility proposal.'
 		}
 	] as const;
