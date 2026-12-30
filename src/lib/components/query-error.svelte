@@ -4,6 +4,7 @@
 	import Problem from './problem.svelte';
 	import PartyId from './party-id.svelte';
 	import StateMessage from './state-message.svelte';
+	import ConnectPrompt from './connect-prompt.svelte';
 	import Lock from '@lucide/svelte/icons/lock';
 	import SearchX from '@lucide/svelte/icons/search-x';
 
@@ -12,14 +13,19 @@
 	 * still unlocked is re-signed and the query refreshed, once; the server being away (a
 	 * deploy, a dropped connection) is retried every few seconds until it is back. Members
 	 * only (403) and not found (404) are states, not failures; anything else is said as is.
+	 * A visitor who asked for something that is not public (401, no key unlocked) is shown the
+	 * way in.
 	 */
 	let {
 		error,
 		refresh,
+		what = 'see this',
 		back = { href: '/app/my-daos', label: 'Back to My DAOs' }
 	}: {
 		error: unknown;
 		refresh: () => unknown;
+		/** What signing in is for, where a visitor has to: "see this DAO". */
+		what?: string;
 		/** Where the way out of a members-only or missing page leads. */
 		back?: { href: string; label: string };
 	} = $props();
@@ -29,7 +35,7 @@
 	const status = $derived((error as { status?: number })?.status);
 
 	$effect(() => {
-		if (status !== 401 || gaveUp || reconnecting) return;
+		if (status !== 401 || !store.who || gaveUp || reconnecting) return;
 		reconnecting = true;
 		flow.reconnect().then(async (ok) => {
 			if (ok) await refresh();
@@ -51,6 +57,8 @@
 		<span class="size-2 animate-pulse rounded-full bg-amber"></span>
 		{transient(error) ? 'The app is being updated; reconnecting…' : 'Reconnecting…'}
 	</p>
+{:else if status === 401 && !store.who}
+	<ConnectPrompt {what} />
 {:else if status === 403 && store.who && /^Only members/.test(describe(error))}
 	<StateMessage icon={Lock} title="Members only">
 		{describe(error)}. To join, share your party ID with a member:

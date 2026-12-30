@@ -35,7 +35,9 @@
 	let writing = $state(false);
 	let limit = $state(20);
 	const comments = $derived(
-		store.who ? remote.proposalComments({ id: proposal, limit, me: store.who.party }) : null
+		store.known
+			? remote.proposalComments({ id: proposal, limit, me: store.who?.party ?? null })
+			: null
 	);
 
 	let body = $state('');

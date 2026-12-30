@@ -8,6 +8,7 @@ import * as ledger from './server/ledger';
 import * as session from './server/session';
 import * as billing from './server/billing';
 import * as tally from './server/tally';
+import { openToReaders } from './server/ballots';
 import { fingerprintOf } from './fingerprint';
 import { BILLING_FACTOR, BILLING_FLOOR, INVITE_CODES } from '$app/env/private';
 import { normaliseHint, hintProblem } from './hint';
@@ -322,11 +323,18 @@ const memberOnly = (daoId: string): ledger.Member => {
 	if (!membership) error(403, 'Only members can see this DAO');
 	return membership;
 };
-/** The caller's membership, or null for a signed-in reader of a public DAO; 403 otherwise. */
-const readerOf = (daoId: string): ledger.Member | null => {
-	const me = session.required();
-	const membership = ledger.members.get(daoId)?.get(me) ?? null;
-	if (!membership && !ledger.daos.get(daoId)?.public) error(403, 'Only members can see this DAO');
+/** What a visitor is told about anything that is not public, whether or not it exists. */
+const signInFirst = (): never => error(401, 'Unlock your wallet to see this');
+/**
+ * The asker's membership, or null for a reader of a public DAO: a party that is not in it, or a
+ * visitor (`me` null). Anything else is 403 for a party and 401 for a visitor.
+ */
+const readerOf = (daoId: string, me: string | null): ledger.Member | null => {
+	const membership = (me && ledger.members.get(daoId)?.get(me)) || null;
+	if (!membership && !ledger.daos.get(daoId)?.public) {
+		if (!me) signInFirst();
+		error(403, 'Only members can see this DAO');
+	}
 	return membership;
 };
 
@@ -373,11 +381,17 @@ export const myDaos = query.live(partyId, (party) =>
  * another.
  */
 const asMe = { me: partyId };
+/**
+ * A public DAO is read by anyone, signed in or not. Its reads name the asker the same way, with
+ * null for a visitor: no session is asked for then, and whatever cookie came along counts for
+ * nothing, so a visitor is shown exactly what is public.
+ */
+const asReader = { me: v.nullable(partyId) };
+const asker = (me: string | null): string | null => (me ? session.required(me) : null);
 
-export const dao = query.live(v.object({ id: contractId, ...asMe }), ({ id, me }) =>
+export const dao = query.live(v.object({ id: contractId, ...asReader }), ({ id, me }) =>
 	live(ledger.keys.dao(id), async () => {
-		session.required(me);
-		const membership = readerOf(id);
+		const membership = readerOf(id, asker(me));
 		const d = daoOf(id);
 		return {
 			...summarise(d),
@@ -388,7 +402,7 @@ export const dao = query.live(v.object({ id: contractId, ...asMe }), ({ id, me }
 				!ledger.proposals.get(`${id}-founding`)?.executedAt,
 			dissolving: dissolving(id),
 			me: {
-				creator: d.creator === session.required(),
+				creator: d.creator === me,
 				/** Null for a reader of a public DAO who is not in it. */
 				membership: membership?.contractId ?? null,
 				share: membership?.share ?? 0
@@ -397,17 +411,17 @@ export const dao = query.live(v.object({ id: contractId, ...asMe }), ({ id, me }
 	})
 );
 
-/** Public DAOs, for anyone signed in: by name, description or id, biggest first or newest. */
+/** Public DAOs, for anyone: by name, description or id, biggest first or newest. */
 export const publicDaos = query.live(
 	v.object({
 		...paging,
 		q: filter,
 		sort: v.optional(v.picklist(['members', 'newest']), 'members'),
-		...asMe
+		...asReader
 	}),
 	({ offset, limit, q, sort, me }) =>
 		live(ledger.keys.all, () => {
-			session.required(me);
+			asker(me);
 			const needle = q.trim().toLowerCase();
 			const all = [...ledger.daos.values()]
 				.filter(
@@ -430,11 +444,10 @@ export const publicDaos = query.live(
 
 /** Members, by name or party id, filtered by a substring of either; biggest share first. */
 export const daoMembers = query.live(
-	v.object({ id: contractId, ...paging, q: filter, ...asMe }),
+	v.object({ id: contractId, ...paging, q: filter, ...asReader }),
 	({ id, offset, limit, q, me }) =>
 		live(ledger.keys.dao(id), () => {
-			session.required(me);
-			readerOf(id);
+			readerOf(id, asker(me));
 			const all = membersOf(id)
 				.filter((m) => matches(q)(m.party))
 				.sort((a, b) => b.share - a.share || a.party.localeCompare(b.party))
@@ -470,13 +483,12 @@ export const daoProposals = query.live(
 		/** `unvoted`: open, and still waiting on the caller's own vote. */
 		status: v.optional(v.picklist(['open', 'closed', 'unvoted'])),
 		q: filter,
-		...asMe
+		...asReader
 	}),
 	({ id, offset, limit, status, q, me }) =>
 		live(ledger.keys.dao(id), () => {
-			session.required(me);
-			readerOf(id);
-			const party = session.required();
+			const party = asker(me);
+			readerOf(id, party);
 			const needle = q.trim().toLowerCase();
 			const all = proposalsOf(id).filter(
 				(p) =>
@@ -485,7 +497,7 @@ export const daoProposals = query.live(
 						: status === 'closed'
 							? !!p.outcome
 							: status === 'unvoted'
-								? awaitsVote(p, party)
+								? !!party && awaitsVote(p, party)
 								: true) &&
 					(!needle || p.title.toLowerCase().includes(needle) || matches(q)(p.proposer))
 			);
@@ -522,41 +534,45 @@ export const checkParties = query(
 	}
 );
 
-const proposalOf = (id: string): ledger.Proposal => {
+/** The proposal, or 404; a visitor (`me` null) is told no more of one that is missing than of a private one. */
+const proposalOf = (id: string, me?: string | null): ledger.Proposal => {
 	const p = ledger.proposals.get(id);
-	if (!p) error(404, 'Proposal not found');
+	if (!p) {
+		if (me === null) signInFirst();
+		error(404, 'Proposal not found');
+	}
 	return p;
 };
 
 /**
- * The caller's membership of the proposal's DAO, or null for a proposer who left or a reader
- * of a public DAO; 403 otherwise.
+ * The asker's membership of the proposal's DAO, or null for a proposer who left or a reader of a
+ * public DAO (a party not in it, or a visitor); 403 otherwise, 401 for a visitor.
  */
-const proposalReader = (p: ledger.Proposal): ledger.Member | null => {
-	const me = session.required();
-	const membership = ledger.members.get(p.daoId)?.get(me);
+const proposalReader = (p: ledger.Proposal, me: string | null): ledger.Member | null => {
+	const membership = (me && ledger.members.get(p.daoId)?.get(me)) || null;
 	if (!membership && p.proposer !== me && !ledger.daos.get(p.daoId)?.public) {
+		if (!me) signInFirst();
 		error(403, 'Only members can see this proposal');
 	}
-	return membership ?? null;
+	return membership;
 };
 
-/** Before this, voters in a public DAO were told that readers see the totals only. */
-const BALLOTS_PUBLIC_SINCE = Date.parse('2026-12-30T03:00:00Z');
 /**
- * Whether the caller sees who voted how (on a secret ballot, only their own vote). A reader does
- * on open ballots of proposals made since the DAO last went public: nobody's vote is revealed
- * that was cast when only members could see it.
+ * Whether the asker sees who voted how (on a secret ballot, only their own vote): members and
+ * the proposer always, a reader of a public DAO (a visitor included) where `openToReaders` says so.
  */
-const seesBallots = (p: ledger.Proposal, m: ledger.Member | null): boolean => {
-	if (m || p.proposer === session.required()) return true;
-	if (p.secret || !ledger.daos.get(p.daoId)?.public) return false;
-	const wentPublic = proposalsOf(p.daoId).flatMap((q) =>
-		q.effect.kind === 'visibility' && q.effect.public && q.executedAt
-			? [ledger.time(q.executedAt)]
-			: []
+const seesBallots = (p: ledger.Proposal, m: ledger.Member | null, me: string | null): boolean => {
+	if (m || p.proposer === me) return true;
+	const wentPublic: number[] = [];
+	for (const q of ledger.proposalsOf.get(p.daoId)?.values() ?? []) {
+		if (q.effect.kind === 'visibility' && q.effect.public && q.executedAt) {
+			wentPublic.push(ledger.time(q.executedAt));
+		}
+	}
+	return openToReaders(
+		{ secret: p.secret, createdAt: ledger.time(p.createdAt) },
+		{ public: !!ledger.daos.get(p.daoId)?.public, wentPublic }
 	);
-	return ledger.time(p.createdAt) >= Math.max(BALLOTS_PUBLIC_SINCE, ...wentPublic);
 };
 
 /** Signing takes a moment; a ballot prepared this close to the deadline could land after it. */
@@ -646,11 +662,11 @@ const voteWire = (vote: ledger.Vote) => {
 };
 
 /** A proposal with its tally and the caller's standing: a ballot cast, a vote to cast, or neither. */
-export const proposal = query.live(v.object({ id: contractId, ...asMe }), ({ id, me: asking }) =>
+export const proposal = query.live(v.object({ id: contractId, ...asReader }), ({ id, me: by }) =>
 	live(ledger.keys.proposal(id), () => {
-		session.required(asking);
-		const p = proposalOf(id);
-		const me = proposalReader(p);
+		const asking = asker(by);
+		const p = proposalOf(id, asking);
+		const me = proposalReader(p, asking);
 		const dao = ledger.daos.get(p.daoId);
 		const mine = me && ledger.ballots.get(id)?.get(me.party);
 		const shown = tallyOf(p);
@@ -669,12 +685,13 @@ export const proposal = query.live(v.object({ id: contractId, ...asMe }), ({ id,
 			cast: shown.sealed ? 0 : (ledger.ballots.get(id)?.size ?? 0),
 			comments: ledger.comments.get(id)?.size ?? 0,
 			proposedBy: who(p.proposer),
-			seesBallots: seesBallots(p, me),
+			seesBallots: seesBallots(p, me, asking),
 			waiting: tally.waiting.get(id) ?? null,
 			/** Why the provider could not carry it out, after repeated attempts. */
 			stuck: tally.stuck.get(id) ?? null,
 			me: {
-				party: me?.party ?? session.required(),
+				/** Null for a visitor. */
+				party: asking,
 				membership: me?.contractId ?? null,
 				vote: mine?.vote ?? null,
 				ballot: mine?.contractId ?? null,
@@ -688,12 +705,12 @@ export const proposal = query.live(v.object({ id: contractId, ...asMe }), ({ id,
 
 /** Ballots, newest first, filtered by a substring of the voter's party id or name. */
 export const proposalBallots = query.live(
-	v.object({ id: contractId, ...paging, q: filter, ...asMe }),
+	v.object({ id: contractId, ...paging, q: filter, ...asReader }),
 	({ id, offset, limit, q, me }) =>
 		live(ledger.keys.proposal(id), () => {
-			session.required(me);
-			const p = proposalOf(id);
-			if (!seesBallots(p, proposalReader(p))) error(403, 'Only members see the ballots');
+			asker(me);
+			const p = proposalOf(id, me);
+			if (!seesBallots(p, proposalReader(p, me), me)) error(403, 'Only members see the ballots');
 			// A secret ballot: nobody is shown anyone's vote but their own.
 			const all = [...(ledger.ballots.get(id)?.values() ?? [])]
 				.filter((b) => b.daoId === p.daoId && matches(q)(b.voter) && (!p.secret || b.voter === me))
@@ -705,12 +722,12 @@ export const proposalBallots = query.live(
 
 /** The last `limit` comments, oldest first, with who wrote them; earlier ones on request. */
 export const proposalComments = query.live(
-	v.object({ id: contractId, limit: paging.limit, ...asMe }),
-	({ id, limit, me: asking }) =>
+	v.object({ id: contractId, limit: paging.limit, ...asReader }),
+	({ id, limit, me }) =>
 		live(ledger.keys.proposal(id), () => {
-			session.required(asking);
-			const p = proposalOf(id);
-			const me = proposalReader(p);
+			asker(me);
+			const p = proposalOf(id, me);
+			proposalReader(p, me);
 			const all = [...(ledger.comments.get(id)?.values() ?? [])]
 				.filter((c) => c.daoId === p.daoId)
 				.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -718,16 +735,15 @@ export const proposalComments = query.live(
 				total: all.length,
 				items: all
 					.slice(Math.max(0, all.length - limit))
-					.map((c) => ({ ...c, who: who(c.author), mine: c.author === (me?.party ?? p.proposer) }))
+					.map((c) => ({ ...c, who: who(c.author), mine: c.author === me }))
 			};
 		})
 );
 
 /** The DAO's account: paid in, charged, what a byte costs it, and where to pay in. */
-export const daoBilling = query.live(v.object({ id: contractId, ...asMe }), ({ id, me }) =>
+export const daoBilling = query.live(v.object({ id: contractId, ...asReader }), ({ id, me }) =>
 	live(ledger.keys.dao(id), () => {
-		session.required(me);
-		readerOf(id);
+		readerOf(id, asker(me));
 		return billing.statement(billing.daoAccount(id));
 	})
 );
@@ -966,7 +982,7 @@ export const prepareVote = command(
 	}),
 	async ({ proposal, vote }) => {
 		const p = proposalOf(proposal);
-		const me = proposalReader(p);
+		const me = proposalReader(p, session.required());
 		if (!me || !mayVote(p, me)) error(409, 'You have no vote on this proposal');
 		const picks = ledger.picksOf(vote);
 		if (p.effect.kind === 'choose') {
@@ -1076,7 +1092,7 @@ setInterval(() => {
 
 export const commentForm = form(schemas.commentForm, async ({ proposal, body }) => {
 	const p = proposalOf(proposal);
-	const me = proposalReader(p);
+	const me = proposalReader(p, session.required());
 	if (!me) error(403, 'Only members comment');
 	paced(me.party);
 	const cid = crypto.randomUUID();

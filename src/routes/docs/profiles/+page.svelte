@@ -51,10 +51,12 @@
 
 <h2 id="who-sees-it">Who Sees It</h2>
 <p>
-	Anyone signed in to SyncVotes on this network who knows your party ID can see your profile. It
-	shows next to your party ID wherever your party appears: members lists, ballots, comments and
-	proposals. Select <Ui>View public profile</Ui> on the Wallet page to see it as others do. Each profile
-	has its own page, <code>/people/&lt;party ID&gt;</code>.
+	Anyone signed in to SyncVotes on this network who knows your party ID can see your profile. Your
+	name and picture show next to your party ID wherever your party appears: members lists, ballots,
+	comments and proposals. In a public DAO those pages are open to anyone, without signing in. Select <Ui
+		>View public profile</Ui
+	> on the Wallet page to see it as others do. Each profile has its own page,
+	<code>/people/&lt;party ID&gt;</code>.
 </p>
 
 <Shot

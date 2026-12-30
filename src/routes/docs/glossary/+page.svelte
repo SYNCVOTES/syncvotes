@@ -174,7 +174,7 @@
 	<dd>The share of the whole vote that must take part for a proposal to pass.</dd>
 
 	<dt>Reader</dt>
-	<dd>Someone signed in who reads a public DAO without being a member.</dd>
+	<dd>Someone who reads a public DAO without being a member, signed in or not.</dd>
 
 	<dt>Recovery phrase</dt>
 	<dd>The 12 words your key is made from. The only way to restore it.</dd>

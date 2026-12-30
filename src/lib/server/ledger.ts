@@ -74,7 +74,7 @@ export type Dao = {
 	units: number;
 	/** Each member pays the traffic of what they sign; otherwise the DAO's balance does. */
 	actorPays: boolean;
-	/** Readable by anyone signed in, through the app; only members act. */
+	/** Readable by anyone, through the app; only members act. */
 	public: boolean;
 	/** Since when a passed dissolution waits; nothing new is proposed meanwhile. */
 	dissolving: string | null;

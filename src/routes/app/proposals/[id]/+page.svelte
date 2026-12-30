@@ -5,7 +5,6 @@
 	import Page from '$lib/components/page.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import QueryError from '$lib/components/query-error.svelte';
-	import ConnectPrompt from '$lib/components/connect-prompt.svelte';
 	import PartyId from '$lib/components/party-id.svelte';
 	import Who from '$lib/components/who.svelte';
 	import Avatar from '$lib/components/avatar.svelte';
@@ -30,19 +29,18 @@
 
 	const id = $derived(page.params.id!);
 	const me = $derived(store.who?.party ?? null);
-	const proposal = $derived(me ? remote.proposal({ id, me }) : null);
+	// Read as the signed-in party, or as a visitor: a public DAO's proposals need no key.
+	const proposal = $derived(store.known ? remote.proposal({ id, me }) : null);
 
 	let q = $state('');
 	let limit = $state(20);
 	// Members, and readers of a public DAO where the server lets them: see seesBallots.
 	const ballots = $derived(
-		me && proposal?.current?.seesBallots
-			? remote.proposalBallots({ id, offset: 0, limit, q, me })
-			: null
+		proposal?.current?.seesBallots ? remote.proposalBallots({ id, offset: 0, limit, q, me }) : null
 	);
 	const holders = $derived(
 		me &&
-			proposal?.current &&
+			proposal?.current?.me.membership &&
 			proposal.current.effect.kind === 'shares' &&
 			!proposal.current.executedAt
 			? remote.daoShares({ id: proposal.current.daoId, me })
@@ -83,12 +81,14 @@
 		? { href: `/app/daos/${proposal.current.daoId}`, label: proposal.current.daoName ?? 'DAO' }
 		: { href: '/app/my-daos', label: 'My DAOs' }}
 >
-	{#if store.screen.at === 'loading'}
+	{#if !proposal}
 		<Skeleton />
-	{:else if !proposal}
-		<ConnectPrompt what="see this proposal" />
 	{:else if proposal.error}
-		<QueryError error={proposal.error} refresh={() => proposal?.reconnect()} />
+		<QueryError
+			error={proposal.error}
+			refresh={() => proposal?.reconnect()}
+			what="see this proposal"
+		/>
 	{:else if !proposal.ready}
 		<Skeleton />
 	{:else}

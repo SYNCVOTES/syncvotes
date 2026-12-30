@@ -72,6 +72,13 @@ export const store = {
 	get who(): actions.Identity | null {
 		return screen.at === 'home' ? screen.who : null;
 	},
+	/**
+	 * Whether the device has said yet if it holds a key. Until then a page asks for nothing; after
+	 * it, a page reads as `who`, or as a visitor: a public DAO needs no key.
+	 */
+	get known() {
+		return screen.at !== 'loading';
+	},
 	/** Whether a key exists on this device at all. */
 	get hasKey() {
 		return screen.at !== 'welcome' && screen.at !== 'loading';

@@ -6,7 +6,6 @@
 	import Page from '$lib/components/page.svelte';
 	import EntityHeader from '$lib/components/entity-header.svelte';
 	import QueryError from '$lib/components/query-error.svelte';
-	import ConnectPrompt from '$lib/components/connect-prompt.svelte';
 	import Who from '$lib/components/who.svelte';
 	import List from '$lib/components/list.svelte';
 	import ListItem from '$lib/components/list-item.svelte';
@@ -20,11 +19,11 @@
 
 	const id = $derived(page.params.id!);
 	const me = $derived(store.who?.party ?? null);
-	const dao = $derived(me ? remote.dao({ id, me }) : null);
+	const dao = $derived(store.known ? remote.dao({ id, me }) : null);
 
 	let q = $state('');
 	let limit = $state(50);
-	const members = $derived(me ? remote.daoMembers({ id, offset: 0, limit, q, me }) : null);
+	const members = $derived(store.known ? remote.daoMembers({ id, offset: 0, limit, q, me }) : null);
 	const pct = (units: number, of: number) => (of > 0 ? Math.round((units / of) * 1000) / 10 : 0);
 	// Sorting is offered once the whole list is here, so it never sorts a page as if it were all.
 	let sort = $state<'share' | 'newest' | 'oldest'>('share');
@@ -43,12 +42,10 @@
 <svelte:head><title>Members — {dao?.current?.name ?? 'DAO'} — SyncVotes</title></svelte:head>
 
 <Page back={{ href: `/app/daos/${id}`, label: dao?.current?.name ?? 'DAO' }}>
-	{#if store.screen.at === 'loading'}
+	{#if !dao}
 		<Skeleton />
-	{:else if !dao}
-		<ConnectPrompt what="see the members" />
 	{:else if dao.error}
-		<QueryError error={dao.error} refresh={() => dao?.reconnect()} />
+		<QueryError error={dao.error} refresh={() => dao?.reconnect()} what="see the members" />
 	{:else if !dao.ready}
 		<Skeleton />
 	{:else}

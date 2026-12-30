@@ -14,6 +14,10 @@
 	A DAO is <Ui>Private</Ui> unless it chooses to be <Ui>Public</Ui>. The choice decides who can read
 	it through SyncVotes. Either way, only members act.
 </p>
+<p>
+	Reading a public DAO takes no key and no sign-in: open <Ui>Public DAOs</Ui>, or a link to the DAO
+	or to one of its proposals.
+</p>
 
 <h2 id="who-can-do-what">Who Can Do What</h2>
 <table>
@@ -23,11 +27,11 @@
 		<tr>
 			<td>Read its proposals, outcomes, members and comments</td>
 			<td>Members</td>
-			<td>Anyone signed in</td>
+			<td>Anyone</td>
 		</tr>
-		<tr><td>See who voted how</td><td>Members</td><td>Anyone signed in</td></tr>
+		<tr><td>See who voted how</td><td>Members</td><td>Anyone</td></tr>
 		<tr><td>Propose, vote and comment</td><td>Members</td><td>Members</td></tr>
-		<tr><td>See the balance and how to top it up</td><td>Members</td><td>Anyone signed in</td></tr>
+		<tr><td>See the balance and how to top it up</td><td>Members</td><td>Anyone</td></tr>
 	</tbody>
 </table>
 
@@ -51,7 +55,7 @@
 <ul>
 	<li>secret ballots;</li>
 	<li>proposals made before the DAO became public;</li>
-	<li>proposals made before 30 December 2026, when readers saw only the totals.</li>
+	<li>proposals made before 30 December 2026, 21:30 UTC, when readers saw only the totals.</li>
 </ul>
 <Shot
 	light={readerLight}
@@ -61,6 +65,7 @@
 />
 <p>
 	Opening a private DAO you are not in shows <Ui>Members only</Ui> and your party ID, to send to a member.
+	Without signing in, it shows <Ui kind="message">Sign in to continue</Ui>.
 </p>
 
 <h2 id="joining">Joining a DAO</h2>
@@ -114,7 +119,7 @@
 <h2 id="what-the-rest-of-canton-sees">What the Rest of Canton Sees</h2>
 <p>
 	"Public" is about SyncVotes, not the Canton Network. A public DAO is readable because the app
-	shows it to anyone signed in. On the ledger nothing changes:
+	shows it to anyone who opens it. On the ledger nothing changes:
 </p>
 <ul>
 	<li>

@@ -34,7 +34,7 @@
 		actorPays?: boolean;
 		/** The viewer's voting power, in percent; null where it says nothing (by membership). */
 		share?: number | null;
-		/** Whether anyone signed in may read it; null where the list already says so. */
+		/** Whether anyone may read it; null where the list already says so. */
 		isPublic?: boolean | null;
 		/** Open proposals still waiting on the viewer's vote; null for a DAO they only read. */
 		awaiting?: number | null;

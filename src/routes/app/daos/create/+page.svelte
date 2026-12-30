@@ -44,7 +44,7 @@
 	let mode = $state<Mode>('equal');
 	/** Who pays the traffic: the DAO's own balance, or each member for what they sign. */
 	let payer = $state<'dao' | 'members'>('dao');
-	/** Who may read it: its members, or anyone signed in to the app. */
+	/** Who may read it: its members, or anyone who opens the app. */
 	let visibility = $state<'private' | 'public'>('private');
 	const visibilities = [
 		{
@@ -56,7 +56,7 @@
 		{
 			value: 'public',
 			title: 'Public',
-			text: 'Anyone signed in can read it and see who voted how. Only members act.',
+			text: 'Anyone can read it, without signing in, and see who voted how. Only members act.',
 			more: 'Listed on Public DAOs. Readers can also top up its balance. Say in the description how to join. Change later with a Visibility proposal.'
 		}
 	] as const;

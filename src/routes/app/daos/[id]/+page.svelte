@@ -8,7 +8,6 @@
 	import Page from '$lib/components/page.svelte';
 	import StatusBadge from '$lib/components/status-badge.svelte';
 	import QueryError from '$lib/components/query-error.svelte';
-	import ConnectPrompt from '$lib/components/connect-prompt.svelte';
 	import PartyId from '$lib/components/party-id.svelte';
 	import Monogram from '$lib/components/monogram.svelte';
 	import Who from '$lib/components/who.svelte';
@@ -40,8 +39,9 @@
 	import { relative, dateOf, fmt, coin, hintOf } from '$lib/format';
 
 	const id = $derived(page.params.id!);
+	// Read as the signed-in party, or as a visitor: a public DAO needs no key.
 	const me = $derived(store.who?.party ?? null);
-	const dao = $derived(me ? remote.dao({ id, me }) : null);
+	const dao = $derived(store.known ? remote.dao({ id, me }) : null);
 
 	// The proposal list is paged and filtered on the server; more pages append below.
 	let status = $state<'open' | 'closed' | 'unvoted' | undefined>(undefined);
@@ -56,7 +56,7 @@
 	let limit = $state(20);
 	let q = $state('');
 	const proposals = $derived(
-		me ? remote.daoProposals({ id, offset: 0, limit, status, q, me }) : null
+		store.known ? remote.daoProposals({ id, offset: 0, limit, status, q, me }) : null
 	);
 	// What waits on the viewer's vote: the strip over the list, and a Vote chip on its rows.
 	const unvoted = $derived(
@@ -65,10 +65,12 @@
 			: null
 	);
 	const waiting = $derived(new Set(unvoted?.current?.items.map((p) => p.id) ?? []));
-	const preview = $derived(me ? remote.daoMembers({ id, offset: 0, limit: 8, q: '', me }) : null);
+	const preview = $derived(
+		store.known ? remote.daoMembers({ id, offset: 0, limit: 8, q: '', me }) : null
+	);
 	// One balance, from one source: the figure in the header is the one the Balance section shows.
 	const billing = $derived(
-		me && dao?.current && !dao.current.actorPays ? remote.daoBilling({ id, me }) : null
+		store.known && dao?.current && !dao.current.actorPays ? remote.daoBilling({ id, me }) : null
 	);
 
 	const pct = (units: number, of: number) => (of > 0 ? Math.round((units / of) * 1000) / 10 : 0);
@@ -84,12 +86,10 @@
 		? { href: '/app/daos', label: 'Public DAOs' }
 		: { href: '/app/my-daos', label: 'My DAOs' }}
 >
-	{#if store.screen.at === 'loading'}
+	{#if !dao}
 		<Skeleton />
-	{:else if !dao}
-		<ConnectPrompt what="see this DAO" />
 	{:else if dao.error}
-		<QueryError error={dao.error} refresh={() => dao?.reconnect()} />
+		<QueryError error={dao.error} refresh={() => dao?.reconnect()} what="see this DAO" />
 	{:else if !dao.ready}
 		<Skeleton />
 	{:else}
@@ -111,7 +111,7 @@
 				{#if d.public}
 					<Tag icon={Globe} class="overflow-visible pr-1.5"
 						>Public <Hint
-							text="Anyone signed in can read this DAO. Only members act, and ballots stay visible to members only."
+							text="Anyone can read this DAO, without signing in, and see who voted how on open ballots. Only members act."
 						/></Tag
 					>
 				{:else}
@@ -122,7 +122,8 @@
 					>
 				{/if}
 				<Tag>{d.equal ? 'By membership' : 'By shares'}</Tag>
-				{#if d.me.creator}<Tag>Creator</Tag>{:else if !d.me.membership}<Tag>Reader</Tag>{/if}
+				{#if d.me.creator}<Tag>Creator</Tag
+					>{:else if !d.me.membership && store.screen.at !== 'locked'}<Tag>Reader</Tag>{/if}
 			{/snippet}
 			{#snippet meta()}
 				<span>{fmt(d.members)} {d.members === 1 ? 'member' : 'members'}</span>
@@ -161,7 +162,11 @@
 			<div class="mt-4 max-w-[720px] space-y-3">
 				{#if !d.me.membership}
 					<p class="font-mono text-xs text-ink-dim">
-						You're viewing a public DAO. See its description for how to join.
+						{#if store.screen.at === 'locked'}
+							You're viewing a public DAO as a visitor. Unlock your wallet to act in it.
+						{:else}
+							You're viewing a public DAO. See its description for how to join.
+						{/if}
 					</p>
 				{:else if d.dissolving}
 					<p class="font-mono text-xs text-red">

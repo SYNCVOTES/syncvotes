@@ -3,7 +3,6 @@
 	import { store } from '$lib/wallet-store.svelte';
 	import Page from '$lib/components/page.svelte';
 	import PageHeader from '$lib/components/page-header.svelte';
-	import ConnectPrompt from '$lib/components/connect-prompt.svelte';
 	import DaoCard from '$lib/components/dao-card.svelte';
 	import QueryError from '$lib/components/query-error.svelte';
 	import Skeleton from '$lib/components/skeleton.svelte';
@@ -15,16 +14,14 @@
 	import { Button } from '$lib/components/ui/button';
 
 	/**
-	 * The public DAOs, for anyone signed in: found by name or description, biggest first or
-	 * newest, in pages that grow. Reading is free; joining is whatever a DAO's description says.
+	 * The public DAOs, for anyone, signed in or not: found by name or description, biggest first
+	 * or newest, in pages that grow. Reading is free; joining is whatever a DAO's description says.
 	 */
-	const who = $derived(store.who);
+	const me = $derived(store.who?.party ?? null);
 	let q = $state('');
 	let sort = $state<'members' | 'newest'>('members');
 	let limit = $state(30);
-	const daos = $derived(
-		who ? remote.publicDaos({ offset: 0, limit, q, sort, me: who.party }) : null
-	);
+	const daos = $derived(store.known ? remote.publicDaos({ offset: 0, limit, q, sort, me }) : null);
 </script>
 
 <svelte:head><title>Public DAOs — SyncVotes</title></svelte:head>
@@ -33,17 +30,15 @@
 	<PageHeader
 		eyebrow="Open to read"
 		title="Public DAOs"
-		description="DAOs anyone signed in can read. Only members can act."
+		description="DAOs anyone can read, without signing in. Only members can act."
 	/>
 
-	{#if store.screen.at === 'loading'}
+	{#if !daos}
 		<div class="grid gap-3 md:grid-cols-3">
 			{#each [1, 2, 3] as i (i)}<Skeleton height="h-24" />{/each}
 		</div>
-	{:else if !who || !daos}
-		<ConnectPrompt what="browse the public DAOs" />
 	{:else if daos.error}
-		<QueryError error={daos.error} refresh={() => daos.reconnect()} />
+		<QueryError error={daos.error} refresh={() => daos.reconnect()} what="browse the public DAOs" />
 	{:else}
 		<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
 			<div class="w-full max-w-sm">
@@ -87,7 +82,7 @@
 						balance={null}
 						actorPays={dao.actorPays}
 						share={null}
-						role={dao.creator === who.party ? 'creator' : null}
+						role={dao.creator === me ? 'creator' : null}
 					/>
 				{/each}
 			</div>

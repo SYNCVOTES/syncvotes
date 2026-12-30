@@ -221,7 +221,7 @@ export const createProposalForm = v.pipe(
 		options: v.optional(v.string(), ''),
 		/** A choice where each member picks several options. */
 		several: v.optional(yesNo, 'no'),
-		/** A visibility proposal: readable by anyone signed in, or members only. */
+		/** A visibility proposal: readable by anyone, or members only. */
 		newPublic: v.optional(yesNo, 'no'),
 		// A decision's or a choice's own rule, and the DAO's next voting rules on a rules proposal.
 		...ruleFields('newRoutine', MAJORITY),

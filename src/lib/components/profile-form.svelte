@@ -89,7 +89,10 @@
 				disabled={store.busy}
 			/>
 		</Field>
-		<p class="text-xs text-ink-dim">Charged to your balance. Anyone signed in can see it.</p>
+		<p class="text-xs text-ink-dim">
+			Charged to your balance. Anyone signed in can see it; in a public DAO, anyone sees the name
+			and picture.
+		</p>
 		<Problem message={store.problem} />
 		<div class="flex items-center gap-3">
 			<Button type="submit" disabled={store.busy || f.pending > 0 || !name.trim()}>
